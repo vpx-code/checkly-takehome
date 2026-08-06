@@ -1,0 +1,36 @@
+# Dependencies
+node_modules/
+
+# Checkly CLI
+.checkly/
+
+# Playwright
+test-results/
+playwright-report/
+blob-report/
+playwright/.cache/
+
+# Environment / secrets
+.env
+.env.*
+!.env.example
+
+# TypeScript build output
+dist/
+*.tsbuildinfo
+
+# Logs
+*.log
+npm-debug.log*
+
+# Editors
+.idea/
+.vscode/*
+!.vscode/extensions.json
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Claude directory
+.claude
