@@ -15,6 +15,9 @@ const defaults = {
   frequency: Frequency.EVERY_1M,
   degradedResponseTime: 800,
   maxResponseTime: 3000,
+  // Tags do not cascade from CheckGroupV2 to member checks (unlike locations/privateLocations,
+  // which do). Set explicitly so tag-filtered dashboards actually find these checks.
+  tags: ['revenue-critical', 'tier-1'],
 }
 
 new ApiCheck('api-products-list', {
