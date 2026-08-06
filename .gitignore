@@ -32,7 +32,8 @@ npm-debug.log*
 .DS_Store
 Thumbs.db
 
-# Claude directory
-.claude/
+# Claude directory — skills are shared with the team, local settings are not
+.claude/*
+!.claude/skills/
 
 docs/
