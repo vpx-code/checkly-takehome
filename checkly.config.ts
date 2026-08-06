@@ -18,15 +18,19 @@ const config = defineConfig({
     locations: ['us-east-1', 'eu-central-1'],
     /** The Checkly Runtime identifier, determining npm packages and the Node.js version available at runtime.
      * See https://www.checklyhq.com/docs/cli/npm-packages/
+     * Pinned to 2026.04 because that's the only runtime the private-location agent advertises
+     * (`supportedRuntimes=2026.04`); anything older fails to schedule there.
      */
-    runtimeId: '2025.04',
+    runtimeId: '2026.04',
     /* A glob pattern that matches the Checks inside your repo, see https://www.checklyhq.com/docs/constructs/including-checks/#checks-checkmatch */
     checkMatch: '**/__checks__/**/*.check.ts',
     /* Global configuration option for Browser and Multistep checks. See https://www.checklyhq.com/docs/browser-checks/playwright-test/#global-configuration */
     playwrightConfig: {
       timeout: 30000,
       use: {
-        baseURL: 'https://www.danube-web.shop',
+        // The OTel demo ("Astronomy Shop"), reachable from the private-location agent by
+        // service name. Not localhost:8080 — that only resolves on the Docker host.
+        baseURL: 'http://frontend-proxy:8080',
         viewport: { width: 1280, height: 720 },
       },
     },
@@ -38,8 +42,18 @@ const config = defineConfig({
     },
   },
   cli: {
-    /* The default datacenter location to use when running npx checkly test */
-    runLocation: 'eu-central-1',
+    /* Run `npx checkly test` on the private location by default — the target app is only
+     * reachable from the agent (see baseURL above), not from this machine directly.
+     * Mutually exclusive with `runLocation`: setting both throws at runtime.
+     *
+     * `npx checkly test` resolves ONE location for the whole test session and applies it to
+     * every check being tested, regardless of each check's own `locations`/`privateLocations`.
+     * This does not affect deployed checks — a check's own `locations` always governs where it
+     * actually runs in production. But once public-region checks exist in this project (e.g. a
+     * UrlMonitor on us-east-1/eu-west-1), testing them for real needs an explicit override:
+     *   npx checkly test --location us-east-1
+     * Otherwise a bare `npx checkly test` silently runs them via this private location instead. */
+    privateRunLocation: 'chechly-take-home-assignment',
     /* An array of default reporters to use when a reporter is not specified with the "--reporter" flag */
     reporters: ['list'],
     /* How many times to retry a failing test run when running `npx checkly test` or `npx checkly trigger` (max. 3) */
