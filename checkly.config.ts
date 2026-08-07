@@ -14,8 +14,16 @@ const config = defineConfig({
   checks: {
     /* A default for how often your Check should run in minutes */
     frequency: 10,
-    /* Checkly data centers to run your Checks as monitors */
-    locations: ['us-east-1', 'eu-central-1'],
+    /* Deliberately empty. Every check here targets the Astronomy Shop at
+     * frontend-proxy:8080, which only resolves from the private-location agent.
+     *
+     * This must be empty rather than omitted. A check that sets `privateLocations`
+     * directly gets it MERGED with this default, not replaced, so leaving public
+     * regions here makes those checks run from Frankfurt and N. Virginia too, where
+     * the hostname does not resolve and the run fails. (Checks that inherit location
+     * from a CheckGroupV2 are unaffected: a group overrides its members' locations
+     * wholesale, which is why the grouped API checks were unaffected by this.) */
+    locations: [],
     /** The Checkly Runtime identifier, determining npm packages and the Node.js version available at runtime.
      * See https://www.checklyhq.com/docs/cli/npm-packages/
      * Pinned to 2026.04 because that's the only runtime the private-location agent advertises
