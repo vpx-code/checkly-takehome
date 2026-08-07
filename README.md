@@ -8,12 +8,6 @@ I'll keep this updated as checks get added.
 
 ## Checks
 
-Five API checks, deployed and running every minute from a private-location agent against the
-Astronomy Shop's backend. Each one isolates a single service, so when something breaks, the check
-names *which* service — not just "the site is slow." All five carry degraded/failed response-time
-thresholds (800ms / 3000ms), not just pass/fail: the prospect's real incidents were slow, not down,
-and alerting on errors alone would have missed every one of them.
-
 | Check | What it hits | Question it answers |
 |---|---|---|
 | API - Product Catalog (list) | `GET /api/products` | Is the catalog serving products at all? |
