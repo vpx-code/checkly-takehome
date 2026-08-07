@@ -8,7 +8,19 @@ I'll keep this updated as checks get added.
 
 ## Checks
 
-TBD
+Five API checks, deployed and running every minute from a private-location agent against the
+Astronomy Shop's backend. Each one isolates a single service, so when something breaks, the check
+names *which* service — not just "the site is slow." All five carry degraded/failed response-time
+thresholds (800ms / 3000ms), not just pass/fail: the prospect's real incidents were slow, not down,
+and alerting on errors alone would have missed every one of them.
+
+| Check | What it hits | Question it answers |
+|---|---|---|
+| API - Product Catalog (list) | `GET /api/products` | Is the catalog serving products at all? |
+| API - Product Catalog (detail) | `GET /api/products/{id}` | Can a customer open a specific product page? |
+| API - Currency | `GET /api/currency` | Can customers see prices in their own currency? |
+| API - Cart | `GET /api/cart` | Does the cart service respond for a session? |
+| API - Recommendations | `GET /api/recommendations` | Is the recommendation engine populating the storefront? |
 
 ## How this repo is built
 
