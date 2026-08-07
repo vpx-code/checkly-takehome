@@ -1,14 +1,13 @@
 import { BrowserCheck, Frequency } from 'checkly/constructs'
 
-// Declared explicitly rather than auto-adopted via browserChecks.testMatch, because
-// auto-adoption cannot carry degraded/max response times — and those are the point.
+// Declared explicitly rather than auto-adopted via browserChecks.testMatch, so the check
+// has a stable logical id and its own settings live next to it.
 //
-// Thresholds are set around a measured baseline, not guessed: the journey runs in ~7s
-// against a healthy stack. 12s degraded leaves real headroom so normal variance doesn't
-// flag as degradation, while still catching injected latency. 45s failed is deliberately
-// generous — the interesting outcome is DEGRADED, not a hard failure. "Everything returns
-// 200 but the journey is slow" is precisely the incident shape error-rate alerting misses,
-// so the band between the two numbers is where the value lives.
+// Degradation is not configured here. Browser checks have no degradedResponseTime, and
+// setting one is silently ignored: the API stores the value but never evaluates it, so
+// runs at 29s still report isDegraded: false. The journey marks itself degraded from
+// inside the spec instead, via markCheckAsDegraded.
+// https://www.checklyhq.com/docs/detect/synthetic-monitoring/browser-checks/degraded/
 new BrowserCheck('checkout-journey', {
   name: 'Checkout - Full purchase journey',
   code: {
@@ -17,6 +16,4 @@ new BrowserCheck('checkout-journey', {
   frequency: Frequency.EVERY_1M,
   privateLocations: ['chechly-take-home-assignment'],
   tags: ['revenue-critical', 'tier-1'],
-  degradedResponseTime: 12000,
-  maxResponseTime: 45000,
 })

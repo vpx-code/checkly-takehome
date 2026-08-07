@@ -34,12 +34,26 @@ const config = defineConfig({
     checkMatch: '**/__checks__/**/*.check.ts',
     /* Global configuration option for Browser and Multistep checks. See https://www.checklyhq.com/docs/browser-checks/playwright-test/#global-configuration */
     playwrightConfig: {
-      timeout: 30000,
+      // Generous overall budget. Latency should surface as a DEGRADED check via the
+      // response-time thresholds on the check itself, not as a Playwright timeout. A
+      // journey that is merely slow must still be allowed to finish, otherwise "slow"
+      // is indistinguishable from "broken" and the distinction is the whole point.
+      timeout: 90000,
+      expect: {
+        // Playwright's 5s default is shorter than the latency this app can inject
+        // (image delays of 5-10s), which turned a slow-but-working journey into a
+        // hard failure.
+        timeout: 30000,
+      },
       use: {
         // The OTel demo ("Astronomy Shop"), reachable from the private-location agent by
         // service name. Not localhost:8080 — that only resolves on the Docker host.
         baseURL: 'http://frontend-proxy:8080',
         viewport: { width: 1280, height: 720 },
+        // Same reasoning as expect.timeout: page loads carrying delayed images need
+        // room to complete so they register as slow rather than failed.
+        navigationTimeout: 30000,
+        actionTimeout: 30000,
         // The demo app tags its elements with `data-cy` (see the CypressFields enum in
         // src/frontend/utils/enums/). Pointing Playwright at that attribute lets specs use
         // getByTestId() against the app's own maintained hooks rather than brittle CSS.
