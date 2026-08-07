@@ -1,4 +1,5 @@
 import { Frequency, UrlMonitor, UrlAssertionBuilder } from 'checkly/constructs'
+import { emailAlerts } from './alert-channels'
 
 // Deliberately the naive check: does the storefront return 200?
 //
@@ -11,6 +12,7 @@ new UrlMonitor('storefront-uptime', {
   frequency: Frequency.EVERY_1M,
   privateLocations: ['chechly-take-home-assignment'],
   tags: ['revenue-critical', 'tier-1'],
+  alertChannels: [emailAlerts],
   degradedResponseTime: 3000,
   maxResponseTime: 10000,
   request: {
