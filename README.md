@@ -16,7 +16,31 @@ I'll keep this updated as checks get added.
 | API - Cart | `GET /api/cart` | Does the cart service respond for a session? |
 | API - Recommendations | `GET /api/recommendations` | Is the recommendation engine populating the storefront? |
 | Storefront - Uptime | `GET /` | Is the site reachable at all? |
-| Checkout - Full purchase journey | Product, cart, place order | Can a customer actually complete a purchase? |
+| Checkout - Full purchase journey | Home, browse, add two products, place order | Can a customer actually complete a purchase? |
+
+The last two are the pair worth watching together. When the payment service fails, uptime stays
+green and every API check stays green — none of them touch payment, which only runs when someone
+actually checks out. The journey is the only thing that goes red. That gap between "the site is up"
+and "people can buy things" is the reason this project exists.
+
+The journey also marks itself **degraded** rather than failed when a purchase completes but takes
+too long, using
+[`markCheckAsDegraded`](https://www.checklyhq.com/docs/detect/synthetic-monitoring/browser-checks/degraded/).
+Slow-but-working is its own state: every response is a 200, nothing errors, and error-rate alerting
+sees nothing wrong.
+
+## Dashboard and alerting
+
+- **Dashboard** — filtered to the `revenue-critical` tag, so it answers a business question rather
+  than listing infrastructure. Shows P95 rather than averages, because an average hides the slow
+  tail and the slow tail is the incident shape this is built to catch.
+- **Alerting** — email, wired to both standalone checks and the backend group. `sendDegraded` is on,
+  so a slow checkout notifies someone rather than passing quietly. Swapping email for Slack or
+  PagerDuty is a one-line change in [`alert-channels.ts`](src/__checks__/alert-channels.ts).
+
+Checkly also exposes results as [Prometheus metrics](https://www.checklyhq.com/docs/integrations/prometheus/)
+(`checkly_check_status`, `checkly_check_degraded_status`, `checkly_check_result`), so this data can
+feed an existing Grafana rather than competing with it.
 
 ## How this repo is built
 
