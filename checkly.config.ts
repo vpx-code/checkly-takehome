@@ -32,6 +32,11 @@ const config = defineConfig({
         // service name. Not localhost:8080 — that only resolves on the Docker host.
         baseURL: 'http://frontend-proxy:8080',
         viewport: { width: 1280, height: 720 },
+        // The demo app tags its elements with `data-cy` (see the CypressFields enum in
+        // src/frontend/utils/enums/). Pointing Playwright at that attribute lets specs use
+        // getByTestId() against the app's own maintained hooks rather than brittle CSS.
+        // Without this, getByTestId() looks for `data-testid` and every locator misses.
+        testIdAttribute: 'data-cy',
       },
     },
     browserChecks: {
