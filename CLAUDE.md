@@ -12,13 +12,13 @@ The demo app runs locally in Docker and is monitored through a Checkly **private
 
 Every feature gets its own local branch, cut from an up-to-date `master`.
 
-**Branch names** — semantic, dash-separated, prefixed with the author's initials:
+**Branch names** — semantic, prefixed with the author's initials and a slash, dash-separated within the goal:
 
 ```
-vpj-[goal-in-dashes]
+vpj/[goal-in-dashes]
 ```
 
-Examples: `vpj-fix-installation-deps`, `vpj-store-heartbeat-monitor`.
+Examples: `vpj/fix-installation-deps`, `vpj/store-heartbeat-monitor`.
 
 **Open a draft PR right after the first commit.** This is the point of the convention, not a formality — the open PR is how the team sees what is being worked on and avoids duplicating effort or colliding on branches. Draft is the default. Reviewer assignment is deliberately loose.
 

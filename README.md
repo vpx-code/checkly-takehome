@@ -22,7 +22,7 @@ I'll keep this updated as checks get added.
 
 Monitoring here is **code**, not clicks — checks live in git, get reviewed in PRs, and deploy through the Checkly CLI. The working conventions follow suit, and are written down rather than held in anyone's head:
 
-- **[CLAUDE.md](CLAUDE.md)** — project context and the git workflow: `vpj-*` branches off an up-to-date `master`, a draft PR opened right after the first commit so the team can see what's in flight, and [Conventional Commits](https://www.conventionalcommits.org/) PR titles matching [Checkly's own repo](https://github.com/checkly/checkly-cli/pulls).
+- **[CLAUDE.md](CLAUDE.md)** — project context and the git workflow: `vpj/*` branches off an up-to-date `master`, a draft PR opened right after the first commit so the team can see what's in flight, and [Conventional Commits](https://www.conventionalcommits.org/) PR titles matching [Checkly's own repo](https://github.com/checkly/checkly-cli/pulls).
 
 ### Claude skills
 
