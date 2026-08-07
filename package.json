@@ -2,7 +2,13 @@
   "name": "checks",
   "version": "1.0.0",
   "private": true,
+  "scripts": {
+    "typecheck": "tsc --noEmit"
+  },
   "devDependencies": {
-    "checkly": "latest"
+    "@checkly/playwright-helpers": "1.0.4",
+    "@playwright/test": "1.58.2",
+    "checkly": "latest",
+    "typescript": "6.0.3"
   }
 }

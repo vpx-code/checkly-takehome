@@ -14,8 +14,16 @@ const config = defineConfig({
   checks: {
     /* A default for how often your Check should run in minutes */
     frequency: 10,
-    /* Checkly data centers to run your Checks as monitors */
-    locations: ['us-east-1', 'eu-central-1'],
+    /* Deliberately empty. Every check here targets the Astronomy Shop at
+     * frontend-proxy:8080, which only resolves from the private-location agent.
+     *
+     * This must be empty rather than omitted. A check that sets `privateLocations`
+     * directly gets it MERGED with this default, not replaced, so leaving public
+     * regions here makes those checks run from Frankfurt and N. Virginia too, where
+     * the hostname does not resolve and the run fails. (Checks that inherit location
+     * from a CheckGroupV2 are unaffected: a group overrides its members' locations
+     * wholesale, which is why the grouped API checks were unaffected by this.) */
+    locations: [],
     /** The Checkly Runtime identifier, determining npm packages and the Node.js version available at runtime.
      * See https://www.checklyhq.com/docs/cli/npm-packages/
      * Pinned to 2026.04 because that's the only runtime the private-location agent advertises
@@ -26,12 +34,31 @@ const config = defineConfig({
     checkMatch: '**/__checks__/**/*.check.ts',
     /* Global configuration option for Browser and Multistep checks. See https://www.checklyhq.com/docs/browser-checks/playwright-test/#global-configuration */
     playwrightConfig: {
-      timeout: 30000,
+      // Generous overall budget. Latency should surface as a DEGRADED check via the
+      // response-time thresholds on the check itself, not as a Playwright timeout. A
+      // journey that is merely slow must still be allowed to finish, otherwise "slow"
+      // is indistinguishable from "broken" and the distinction is the whole point.
+      timeout: 90000,
+      expect: {
+        // Playwright's 5s default is shorter than the latency this app can inject
+        // (image delays of 5-10s), which turned a slow-but-working journey into a
+        // hard failure.
+        timeout: 30000,
+      },
       use: {
         // The OTel demo ("Astronomy Shop"), reachable from the private-location agent by
         // service name. Not localhost:8080 — that only resolves on the Docker host.
         baseURL: 'http://frontend-proxy:8080',
         viewport: { width: 1280, height: 720 },
+        // Same reasoning as expect.timeout: page loads carrying delayed images need
+        // room to complete so they register as slow rather than failed.
+        navigationTimeout: 30000,
+        actionTimeout: 30000,
+        // The demo app tags its elements with `data-cy` (see the CypressFields enum in
+        // src/frontend/utils/enums/). Pointing Playwright at that attribute lets specs use
+        // getByTestId() against the app's own maintained hooks rather than brittle CSS.
+        // Without this, getByTestId() looks for `data-testid` and every locator misses.
+        testIdAttribute: 'data-cy',
       },
     },
     browserChecks: {
