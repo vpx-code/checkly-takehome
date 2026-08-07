@@ -15,6 +15,8 @@ I'll keep this updated as checks get added.
 | API - Currency | `GET /api/currency` | Can customers see prices in their own currency? |
 | API - Cart | `GET /api/cart` | Does the cart service respond for a session? |
 | API - Recommendations | `GET /api/recommendations` | Is the recommendation engine populating the storefront? |
+| Storefront - Uptime | `GET /` | Is the site reachable at all? |
+| Checkout - Full purchase journey | Product, cart, place order | Can a customer actually complete a purchase? |
 
 ## How this repo is built
 
