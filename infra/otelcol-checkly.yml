@@ -1,0 +1,38 @@
+# Sends Checkly-originated traces to Checkly, so a failed check links to the backend
+# spans that caused it.
+#
+# Mounted over the demo's otelcol-config-extras.yml, which upstream ships empty as a
+# deliberate extension seam. Nothing in the OTel demo repo is modified.
+#
+# This adds a SEPARATE traces/checkly pipeline rather than touching the existing `traces`
+# pipeline. That matters: the collector REPLACES arrays when merging config files, so
+# editing the existing pipeline would silently drop Jaeger and span_metrics unless every
+# upstream exporter were repeated exactly. A parallel pipeline avoids the problem entirely
+# and leaves the local observability stack exactly as it was.
+
+processors:
+  # Checkly stamps checkly=true into the W3C tracestate on requests its checks make, and
+  # the demo propagates tracecontext, so backend spans inherit it. This keeps only those
+  # spans, so normal traffic and load-generator noise are not shipped off the machine.
+  filter/checkly:
+    error_mode: ignore
+    traces:
+      span:
+        - 'trace_state["checkly"] != "true"'
+
+  # Defined locally rather than reusing an upstream processor name, so this file does not
+  # depend on the demo's internal naming.
+  batch/checkly:
+
+exporters:
+  otlphttp/checkly:
+    traces_endpoint: https://otel.eu-west-1.checklyhq.com/v1/traces
+    headers:
+      authorization: ${env:CHECKLY_OTEL_API_KEY}
+
+service:
+  pipelines:
+    traces/checkly:
+      receivers: [otlp]
+      processors: [filter/checkly, batch/checkly]
+      exporters: [otlphttp/checkly]
