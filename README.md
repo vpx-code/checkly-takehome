@@ -42,6 +42,16 @@ Checkly also exposes results as [Prometheus metrics](https://www.checklyhq.com/d
 (`checkly_check_status`, `checkly_check_degraded_status`, `checkly_check_result`), so this data can
 feed an existing Grafana rather than competing with it.
 
+## Trace correlation
+
+[`infra/otelcol-checkly.yml`](infra/otelcol-checkly.yml) adds a Checkly exporter to the demo's
+OpenTelemetry Collector, so a failed check links to the backend spans that caused it and the same
+trace id still resolves in Jaeger. See
+[Checkly's OpenTelemetry docs](https://www.checklyhq.com/docs/traces-open-telemetry/).
+
+Nothing in the OTel demo is modified: the file is mounted over its `otelcol-config-extras.yml`,
+which upstream ships empty as an extension seam. Details in [`infra/README.md`](infra/README.md).
+
 ## How this repo is built
 
 Monitoring here is **code**, not clicks — checks live in git, get reviewed in PRs, and deploy through the Checkly CLI. The working conventions follow suit, and are written down rather than held in anyone's head:
