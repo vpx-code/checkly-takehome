@@ -1,66 +1,94 @@
 # Checkly — Senior Sales Engineer Take-Home
 
-This is the take-home assignment for the Senior Sales Engineer position at Checkly.
-
-I'll be writing checks against the [OpenTelemetry Demo](https://github.com/open-telemetry/opentelemetry-demo) ("Astronomy Shop") to cover a handful of representative use cases.
-
-I'll keep this updated as checks get added.
+Take-home assignment for the Senior Sales Engineer position at Checkly. The checks target the
+[OpenTelemetry Demo](https://github.com/open-telemetry/opentelemetry-demo) ("Astronomy Shop"),
+which runs locally in Docker and is monitored through a Checkly private-location agent.
 
 ## Checks
 
-| Check | What it hits | Question it answers |
-|---|---|---|
-| API - Product Catalog (list) | `GET /api/products` | Is the catalog serving products at all? |
-| API - Product Catalog (detail) | `GET /api/products/{id}` | Can a customer open a specific product page? |
-| API - Currency | `GET /api/currency` | Can customers see prices in their own currency? |
-| API - Cart | `GET /api/cart` | Does the cart service respond for a session? |
-| API - Recommendations | `GET /api/recommendations` | Is the recommendation engine populating the storefront? |
-| Storefront - Uptime | `GET /` | Is the site reachable at all? |
-| Checkout - Full purchase journey | Home, browse, add two products, place order | Can a customer actually complete a purchase? |
+| Check | Type | Target | Assertion |
+|---|---|---|---|
+| API - Product Catalog (list) | API | `GET /api/products` | 200, `$[0].id` not null |
+| API - Product Catalog (detail) | API | `GET /api/products/{id}` | 200, `$.name` matches the catalog entry |
+| API - Currency | API | `GET /api/currency` | 200, body contains `USD` |
+| API - Cart | API | `GET /api/cart` | 200, `$.items` present |
+| API - Recommendations | API | `GET /api/recommendations` | 200, `$[0].id` not null |
+| Payment - gRPC health | gRPC | `payment:50051`, `HEALTH` mode | health status is `SERVING` |
+| Storefront - Uptime | URL | `GET /` | 200 |
+| Checkout - Full purchase journey | Browser | Home, browse, add two products, place order | order confirmation renders |
 
-The last two are the pair worth watching together. When the payment service fails, uptime stays
-green and every API check stays green — none of them touch payment, which only runs when someone
-actually checks out. The journey is the only thing that goes red. That gap between "the site is up"
-and "people can buy things" is the reason this project exists.
+All run every minute from the private location. The API checks are grouped under
+`Backend Services`, which supplies the location and alert channel.
 
-The journey also marks itself **degraded** rather than failed when a purchase completes but takes
-too long, using
-[`markCheckAsDegraded`](https://www.checklyhq.com/docs/detect/synthetic-monitoring/browser-checks/degraded/).
-Slow-but-working is its own state: every response is a 200, nothing errors, and error-rate alerting
-sees nothing wrong.
+### Layering
+
+The checks sit at three depths, which is what makes the failure modes distinguishable.
+
+The `paymentFailure` flag causes `charge()` to throw in `src/payment/charge.js`. The payment
+service is only exercised during checkout, so with that flag set the uptime monitor and all five
+API checks continue to pass, and the journey is the only check that fails.
+
+`Payment - gRPC health` continues to report `SERVING` under the same conditions.
+`src/payment/index.js` registers the gRPC health service with `servingStatus.SERVING` at startup
+and nothing sets `NOT_SERVING`, so the health status reflects process liveness rather than whether
+charges succeed. The monitor asserts the same endpoint a Kubernetes readiness probe queries.
+
+The API checks target the frontend's HTTP routes rather than the backing gRPC services directly,
+since those routes are the path a browser takes. A gRPC monitor is used only where service-level
+health is the thing being asserted.
+
+### Degraded state
+
+The journey measures its own elapsed time and calls
+[`markCheckAsDegraded`](https://www.checklyhq.com/docs/detect/synthetic-monitoring/browser-checks/degraded/)
+above a 20s budget, rather than asserting on duration. A failed assertion marks a check as failing
+and overrides the degraded state, so the duration is branched on rather than asserted.
+
+Measured against this stack: ~10s healthy across three consecutive runs, 28–31s with the
+`imageSlowLoad` flag at `10sec`. The 20s budget sits between the two.
+
+`degradedResponseTime` and `maxResponseTime` are not available on `BrowserCheck`. The API checks
+use them directly (800ms / 3000ms).
 
 ## Dashboard and alerting
 
-- **Dashboard** — filtered to the `revenue-critical` tag, so it answers a business question rather
-  than listing infrastructure. Shows P95 rather than averages, because an average hides the slow
-  tail and the slow tail is the incident shape this is built to catch.
-- **Alerting** — email, wired to both standalone checks and the backend group. `sendDegraded` is on,
-  so a slow checkout notifies someone rather than passing quietly. Swapping email for Slack or
-  PagerDuty is a one-line change in [`alert-channels.ts`](src/__checks__/alert-channels.ts).
+The dashboard is filtered to the `revenue-critical` tag and displays P95 rather than mean. Tags do
+not cascade from a check group to its members, so they are set per check.
 
-Checkly also exposes results as [Prometheus metrics](https://www.checklyhq.com/docs/integrations/prometheus/)
-(`checkly_check_status`, `checkly_check_degraded_status`, `checkly_check_result`), so this data can
-feed an existing Grafana rather than competing with it.
+Alerting is email, attached to the backend group and the standalone checks. `sendDegraded` is set
+explicitly because it defaults to `false`. A group requires `alertEscalationPolicy` alongside
+`alertChannels`, or the group's channels are ignored and each check falls back to its own settings.
+
+Check results are also exposed as
+[Prometheus metrics](https://www.checklyhq.com/docs/integrations/prometheus/) —
+`checkly_check_status`, `checkly_check_degraded_status`, `checkly_check_result`.
 
 ## Trace correlation
 
-[`infra/otelcol-checkly.yml`](infra/otelcol-checkly.yml) adds a Checkly exporter to the demo's
-OpenTelemetry Collector, so a failed check links to the backend spans that caused it and the same
-trace id still resolves in Jaeger. See
+[`infra/otelcol-checkly.yml`](infra/otelcol-checkly.yml) adds a Checkly exporter to the
+OpenTelemetry Collector, so a failed check links to the backend spans recorded during it. The trace
+id also resolves in Jaeger. See
 [Checkly's OpenTelemetry docs](https://www.checklyhq.com/docs/traces-open-telemetry/).
 
-Nothing in the OTel demo is modified: the file is mounted over its `otelcol-config-extras.yml`,
+The OpenTelemetry Demo is not modified. The file is mounted over its `otelcol-config-extras.yml`,
 which upstream ships empty as an extension seam. Details in [`infra/README.md`](infra/README.md).
 
-## How this repo is built
+## Repository conventions
 
-Monitoring here is **code**, not clicks — checks live in git, get reviewed in PRs, and deploy through the Checkly CLI. The working conventions follow suit, and are written down rather than held in anyone's head:
+Checks are defined in TypeScript, reviewed in pull requests and deployed with the Checkly CLI.
+`npm run typecheck` runs `tsc --noEmit` over the check definitions; `npx checkly test` transpiles
+without type checking, so an invalid construct property would otherwise deploy and do nothing.
 
-- **[CLAUDE.md](CLAUDE.md)** — project context and the git workflow: `vpj/*` branches off an up-to-date `master`, a draft PR opened right after the first commit so the team can see what's in flight, and [Conventional Commits](https://www.conventionalcommits.org/) PR titles matching [Checkly's own repo](https://github.com/checkly/checkly-cli/pulls).
+- **[CLAUDE.md](CLAUDE.md)** — project context and the git workflow: `vpj/*` branches off an
+  up-to-date `master`, a draft PR opened after the first commit, and
+  [Conventional Commits](https://www.conventionalcommits.org/) titles following
+  [checkly/checkly-cli](https://github.com/checkly/checkly-cli/pulls).
 
 ### Claude skills
 
-Both are committed so they travel with the repo — clone and they're already there, no setup:
+Committed so they travel with the repository:
 
-- **[`checkly`](.claude/skills/checkly/SKILL.md)** — creating, testing and managing checks with the Checkly CLI; also covers alert channels, dashboards, status pages and account entitlements.
-- **[`ship`](.claude/skills/ship/SKILL.md)** — runs the git workflow above end to end: sync `master`, cut the branch, commit, push, open the draft PR.
+- **[`checkly`](.claude/skills/checkly/SKILL.md)** — creating, testing and managing checks with the
+  Checkly CLI; also covers alert channels, dashboards, status pages and account entitlements.
+- **[`ship`](.claude/skills/ship/SKILL.md)** — runs the git workflow: sync `master`, cut the branch,
+  commit, push, open the draft PR.
