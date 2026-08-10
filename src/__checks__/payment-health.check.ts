@@ -1,5 +1,5 @@
 import { Frequency, GrpcAssertionBuilder, GrpcMonitor } from 'checkly/constructs'
-import { emailAlerts } from './alert-channels'
+import { backendServicesGroup } from './groups'
 
 // The check that stays green while nobody can pay.
 //
@@ -28,10 +28,11 @@ import { emailAlerts } from './alert-channels'
 // Watch this next to Checkout - Full purchase journey. Green beside red is the argument.
 new GrpcMonitor('payment-service-health', {
   name: 'Payment - gRPC health',
+  // The group supplies the private location and alert channel. Tags are set here
+  // because they do not cascade from a group to its members.
+  group: backendServicesGroup,
   frequency: Frequency.EVERY_1M,
-  privateLocations: ['chechly-take-home-assignment'],
   tags: ['revenue-critical', 'tier-1'],
-  alertChannels: [emailAlerts],
   request: {
     url: 'payment',
     port: 50051,
