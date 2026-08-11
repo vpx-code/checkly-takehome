@@ -1,4 +1,5 @@
 import { defineConfig } from 'checkly'
+import { PRIVATE_LOCATION } from './src/env'
 
 /**
  * See https://www.checklyhq.com/docs/cli/project-structure/
@@ -80,7 +81,7 @@ const config = defineConfig({
      * UrlMonitor on us-east-1/eu-west-1), testing them for real needs an explicit override:
      *   npx checkly test --location us-east-1
      * Otherwise a bare `npx checkly test` silently runs them via this private location instead. */
-    privateRunLocation: 'chechly-take-home-assignment',
+    privateRunLocation: PRIVATE_LOCATION,
     /* An array of default reporters to use when a reporter is not specified with the "--reporter" flag */
     reporters: ['list'],
     /* How many times to retry a failing test run when running `npx checkly test` or `npx checkly trigger` (max. 3) */

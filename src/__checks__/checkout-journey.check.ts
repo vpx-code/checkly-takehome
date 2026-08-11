@@ -1,5 +1,6 @@
 import { BrowserCheck, Frequency } from 'checkly/constructs'
 import { emailAlerts } from './alert-channels'
+import { PRIVATE_LOCATION } from '../env'
 
 // Declared explicitly rather than auto-adopted via browserChecks.testMatch, so the check
 // has a stable logical id and its own settings live next to it.
@@ -15,7 +16,7 @@ new BrowserCheck('checkout-journey', {
     entrypoint: '../e2e/checkout-journey.spec.ts',
   },
   frequency: Frequency.EVERY_1M,
-  privateLocations: ['chechly-take-home-assignment'],
+  privateLocations: [PRIVATE_LOCATION],
   tags: ['revenue-critical', 'tier-1'],
   alertChannels: [emailAlerts],
 })
